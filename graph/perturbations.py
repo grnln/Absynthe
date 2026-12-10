@@ -206,10 +206,7 @@ class RemoveNodesPerturbation(Perturbation):
 
     def apply_heuristic(self, graph: GraphLike, heuristic: PerturbationHeuristic[Any]) -> AppliedPerturbation:
         nodes = list[Any]()
-
-        for _ in range(self.num_nodes):
-            node = heuristic.current()
-            nodes.append(node)
+        nodes.append(heuristic.current())
 
         working_graph = graph.copy()
         working_graph.remove_nodes_from(nodes)
@@ -265,23 +262,17 @@ class RemoveEdgesPerturbation(Perturbation):
         return new_graph, {"removed_edges": removed}
 
     def apply_heuristic(self, graph: GraphLike, heuristic: PerturbationHeuristic[tuple[Any, Any]]) -> AppliedPerturbation:
-        edges = set[tuple[Any, Any]]()
-
-        for _ in range(self.num_edges):            
-            edge = heuristic.current()
-            edges.add(edge)
-
+        edge = heuristic.current()
+        
         working_graph = graph.copy()
-
-        for u, v in edges:
-            working_graph.remove_edge(u, v)
+        working_graph.remove_edge(edge[0], edge[1])
         
         return AppliedPerturbation(
             self,
             deepcopy(heuristic),
             working_graph,
             graph.copy(),
-            {"removed_edges": self._get_removed_info(graph, edges)}
+            {"removed_edges": self._get_removed_info(graph, set([edge]))}
         )
 
 class AddEdgesPerturbation(Perturbation):
@@ -319,19 +310,10 @@ class AddEdgesPerturbation(Perturbation):
         return new_graph, {"added_edges": added}
 
     def apply_heuristic(self, graph: GraphLike, heuristic: PerturbationHeuristic[tuple[Any, Any]]) -> AppliedPerturbation:
-        edges = set[tuple[Any, Any]]()
-
-        if self.add_num is None:
-            raise ValueError("The number of edges to add must be provided to apply the perturbation based on a heuristic.")
-
-        for _ in range(self.add_num):
-            edge = heuristic.current()
-            edges.add(edge)
+        edge = heuristic.current()
 
         working_graph = graph.copy()
-
-        for u, v in edges:
-            working_graph.add_edge(u, v)
+        working_graph.add_edge(edge[0], edge[1])
 
         return AppliedPerturbation(
             self,

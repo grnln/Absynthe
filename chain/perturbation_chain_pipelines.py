@@ -28,7 +28,7 @@ class HeuristicPerturbationChainPipeline(PerturbationChainPipeline):
             return
 
         if len(chain) >= chain_length:
-            if not chain.check_subchain_validity(self.graph, self.labeling_functions):
+            if not chain.is_valid(self.graph, self.labeling_functions):
                 return
 
             if all([not chain.match_perturbation_set(c) for c in chains]):
@@ -129,7 +129,7 @@ class MCTSPerturbationChainPipeline(PerturbationChainPipeline):
             return
 
         if len(chain) >= chain_length:
-            if not chain.check_subchain_validity(self.graph, self.labeling_functions):
+            if not chain.is_valid(self.graph, self.labeling_functions):
                 return
 
             if all([not chain.match_perturbation_set(c) for c in chains]):

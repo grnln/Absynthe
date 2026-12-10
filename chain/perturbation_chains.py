@@ -126,16 +126,15 @@ class BasePerturbationChain(PerturbationChain):
         return out
 
     def check_subchain_validity(self, original_graph: GraphLike, labeling_functions: list[LabelingFunction]) -> bool:
-        if len(self) > 2:
-            for subchain_length in range(2, len(self)):
-                if not self._test_subchain(
-                    0,
-                    original_graph,
-                    labeling_functions,
-                    BasePerturbationChain([]),
-                    subchain_length
-                ):
-                    return False
+        for subchain_length in range(1, len(self)):
+            if not self._test_subchain(
+                0,
+                original_graph,
+                labeling_functions,
+                BasePerturbationChain([]),
+                subchain_length
+            ):
+                return False
         return len(self) > 1
 
     def _check_chain_validity(self, graph: GraphLike, labeling_functions: list[LabelingFunction]) -> bool:
