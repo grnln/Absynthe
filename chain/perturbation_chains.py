@@ -210,7 +210,46 @@ class NewChangedElementsPerturbationChain(PerturbationChain):
     def check_subchain_validity(self, original_graph: GraphLike, labeling_functions: list[LabelingFunction]) -> bool:
         return True
 
-    def _get_individual_changes(
+    def _get_subchain_changes_for_length(
+        self,
+        start: int,
+        graph: GraphLike,
+        labeling_functions: list[LabelingFunction],
+        original_result: LabelingResult,
+        subchain: BasePerturbationChain,
+        subchain_length: int,
+        node_changes: dict[Any, tuple[Any, Any]],
+        edge_changes: dict[tuple[Any, Any], tuple[Any, Any]],
+        graph_changes: dict[Any, tuple[Any, Any]]
+    ) -> None:
+        if len(subchain) >= subchain_length:
+            acc_graph = graph
+
+            for perturbation in subchain:
+                applied = perturbation.perturbation.apply_heuristic(acc_graph, perturbation.heuristic)
+                result = compute_labels(applied.graph, labeling_functions)
+                changed_nodes, changed_edges, changed_graphs = self.get_changes(original_result, result)
+
+                node_changes.update(changed_nodes)
+                edge_changes.update(changed_edges)
+                graph_changes.update(changed_graphs)
+
+                acc_graph = applied.graph
+        else:
+            for i in range(start, len(self.perturbations)):
+                self._get_subchain_changes_for_length(
+                    i + 1,
+                    graph,
+                    labeling_functions,
+                    original_result,
+                    subchain + BasePerturbationChain([self.perturbations[i]]),
+                    subchain_length,
+                    node_changes,
+                    edge_changes,
+                    graph_changes
+                )
+
+    def _get_subchain_changes(
         self,
         graph: GraphLike,
         labeling_functions: list[LabelingFunction],
@@ -219,15 +258,19 @@ class NewChangedElementsPerturbationChain(PerturbationChain):
         node_changes: dict[Any, tuple[Any, Any]] = dict()
         edge_changes: dict[tuple[Any, Any], tuple[Any, Any]] = dict()
         graph_changes: dict[Any, tuple[Any, Any]] = dict()
-        
-        for perturbation in self:
-            applied = perturbation.perturbation.apply_heuristic(graph, perturbation.heuristic)
-            result = compute_labels(applied.graph, labeling_functions)
-            changed_nodes, changed_edges, changed_graphs = self.get_changes(original_result, result)
-
-            node_changes.update(changed_nodes)
-            edge_changes.update(changed_edges)
-            graph_changes.update(changed_graphs)
+                
+        for subchain_length in range(1, len(self)):
+            self._get_subchain_changes_for_length(
+                0,
+                graph,
+                labeling_functions,
+                original_result,
+                BasePerturbationChain([]),
+                subchain_length,
+                node_changes,
+                edge_changes,
+                graph_changes
+            )
         return (node_changes, edge_changes, graph_changes)
 
     def is_valid(self, graph: GraphLike, labeling_functions: list[LabelingFunction]) -> bool:
@@ -237,12 +280,20 @@ class NewChangedElementsPerturbationChain(PerturbationChain):
         original_result = compute_labels(graph, labeling_functions)
         final_result = compute_labels(self.perturbations[-1].graph, labeling_functions)
         
-        all_node_changes, all_edge_changes, all_graph_changes = self.get_changes(original_result, final_result)
-        individual_node_changes, individual_edge_changes, individual_graph_changes = self._get_individual_changes(graph, labeling_functions, original_result)
+        chain_node_changes, chain_edge_changes, chain_graph_changes = self.get_changes(original_result, final_result)
+        subchain_node_changes, subchain_edge_changes, subchain_graph_changes = self._get_subchain_changes(graph, labeling_functions, original_result)
 
-        new_changed_nodes = set(all_node_changes.keys()) - set(individual_node_changes.keys())
-        new_changed_edges = set(all_edge_changes.keys()) - set(individual_edge_changes.keys())
-        new_changed_graphs = set(all_graph_changes.keys()) - set(individual_graph_changes.keys())
+        new_changed_nodes = set(chain_node_changes.keys()) - set(subchain_node_changes.keys())
+        new_changed_edges = set(chain_edge_changes.keys()) - set(subchain_edge_changes.keys())
+        new_changed_graphs = set(chain_graph_changes.keys()) - set(subchain_graph_changes.keys())
+
+        if (len(new_changed_nodes) > 0 or len(new_changed_edges) > 0 or len(new_changed_graphs) > 0):
+            print(self)
+            print(
+                [f'{node}: {chain_node_changes[node]}' for node in new_changed_nodes],
+                [f'{edge}: {chain_edge_changes[edge]}' for edge in new_changed_edges],
+                [f'{graph}: {chain_graph_changes[graph]}' for graph in new_changed_graphs]
+            )
 
         return (len(new_changed_nodes) > 0 or len(new_changed_edges) > 0 or len(new_changed_graphs) > 0)
 

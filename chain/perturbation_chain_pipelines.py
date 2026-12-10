@@ -160,6 +160,10 @@ class MCTSPerturbationChainPipeline(PerturbationChainPipeline):
                 if result is None:
                     continue
 
+                new_chain[-1].graph = result.graph
+                new_chain[-1].original_graph = result.original_graph
+                new_chain[-1].changes = result.changes
+
                 self._find_chain(
                     result.graph,
                     new_chain,
