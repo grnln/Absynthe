@@ -58,13 +58,10 @@ class HeuristicPerturbationChainPipeline(PerturbationChainPipeline):
                         continue
 
                     new_chain = chain + self.chain_type([result])
-                    
-                    if any([new_chain.match_perturbation_set(detected_chain) for detected_chain in [c for c in chains if len(c) == len(new_chain)]]):
-                        continue
 
                     self._find_chain(
                         result.graph,
-                        chain + self.chain_type([result]),
+                        new_chain,
                         chain_length,
                         chains
                     )
@@ -146,9 +143,6 @@ class MCTSPerturbationChainPipeline(PerturbationChainPipeline):
 
                 counter += 1
                 new_chain = chain + self.chain_type([self.heuristic.current()])
-
-                if any([new_chain.match_perturbation_set(detected_chain) for detected_chain in [c for c in chains if len(c) == len(new_chain)]]):
-                    continue
 
                 result = new_chain.test_perturbation(
                     -1,
