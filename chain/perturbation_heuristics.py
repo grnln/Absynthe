@@ -93,18 +93,14 @@ node_perturbation_types: set[str] = {
     'removed_nodes'
 }
 
-def node_graph_distance(a: Any, b: Any, graph: GraphLike) -> float:
+def node_shortest_path_distance(a: Any, b: Any, graph: GraphLike) -> float:
     if a not in graph.nodes or b not in graph.nodes:
         return inf
 
     return nx.shortest_path_length(graph, source = a, target = b) if nx.has_path(graph, a, b) else inf # type: ignore
 
-def node_euclidean_distance(a: Any, b: Any, graph: GraphLike) -> float:
-    return abs(float(b) - float(a))
-
 node_distance_functions: dict[str, Callable[[Any, Any, nx.Graph[Any]], float]] = {
-    'graph_distance': node_graph_distance,
-    'euclidean_distance': node_euclidean_distance
+    'shortest_path_distance': node_shortest_path_distance
 }
 
 class ProximityNodePerturbationHeuristic(PerturbationHeuristic[Any]):
@@ -114,7 +110,7 @@ class ProximityNodePerturbationHeuristic(PerturbationHeuristic[Any]):
         self.graph = graph.copy()
         self.traversed_nodes: list[Any] = []
 
-        key = kwargs['distance_func'] if 'distance_func' in kwargs else 'graph_distance'
+        key = kwargs['distance_func'] if 'distance_func' in kwargs else 'shortest_path_distance'
         self.distance_func = node_distance_functions[key]
 
     def next(self, graph: GraphLike, chain: PerturbationChain) -> bool:
@@ -177,20 +173,11 @@ edge_perturbation_types: set[str] = {
     'removed_edges'
 }
 
-def edge_graph_distance(a: tuple[Any, Any], b: tuple[Any, Any], graph: GraphLike) -> float:
-    return min([node_graph_distance(u, v, graph) for v in b for u in a])
-
-def edge_euclidean_distance(a: tuple[Any, Any], b: tuple[Any, Any], graph: GraphLike) -> float:
-    a_u = float(a[0])
-    a_v = float(a[1])
-
-    b_u = float(b[0])
-    b_v = float(b[1])
-    return sqrt(((b_u - a_u) * (b_u - a_u)) + ((b_v - a_v) * (b_v - a_v)))
+def edge_shortest_path_distance(a: tuple[Any, Any], b: tuple[Any, Any], graph: GraphLike) -> float:
+    return min([node_shortest_path_distance(u, v, graph) for v in b for u in a])
 
 edge_distance_functions: dict[str, Callable[[tuple[Any, Any], tuple[Any, Any], nx.Graph[Any]], float]] = {
-    'graph_distance': edge_graph_distance,
-    'euclidean_distance': edge_euclidean_distance
+    'shortest_path_distance': edge_shortest_path_distance
 }
 
 class ProximityEdgePerturbationHeuristic(PerturbationHeuristic[tuple[Any, Any]]):
@@ -200,7 +187,7 @@ class ProximityEdgePerturbationHeuristic(PerturbationHeuristic[tuple[Any, Any]])
         self.graph = graph.copy()
         self.traversed_edges: list[tuple[Any, Any]] = []
 
-        key = kwargs['distance_func'] if 'distance_func' in kwargs else 'graph_distance'
+        key = kwargs['distance_func'] if 'distance_func' in kwargs else 'shortest_path_distance'
         self.distance_func = edge_distance_functions[key]
 
     def next(self, graph: GraphLike, chain: PerturbationChain) -> bool:
@@ -266,7 +253,7 @@ class CentralityNodePerturbationHeuristic(PerturbationHeuristic[Any]):
         self.initial_centrality = nx.betweenness_centrality(graph)
 
     def next(self, graph: GraphLike, chain: PerturbationChain) -> bool:
-        centrality = nx.edge_betweenness_centrality(graph)
+        centrality = nx.betweenness_centrality(graph)
         candidate_nodes: list[tuple[Any, float]] = []
 
         for node in centrality:
@@ -276,7 +263,7 @@ class CentralityNodePerturbationHeuristic(PerturbationHeuristic[Any]):
         candidate_nodes.sort(key = lambda x: x[1], reverse = True)
 
         if len(candidate_nodes) > 0:
-            self.traversed_nodes.append(candidate_nodes[0])
+            self.traversed_nodes.append(candidate_nodes[0][0])
             return True
         else:
             return False
@@ -312,7 +299,7 @@ class CentralityEdgePerturbationHeuristic(PerturbationHeuristic[tuple[Any, Any]]
         self.traversed_edges: list[tuple[Any, Any]] = []
         self.initial_centrality = nx.edge_betweenness_centrality(graph)
 
-    def next(self, graph: GraphLike, chain: PerturbationChain) -> PerturbationHeuristic[tuple[Any, Any]] | None:
+    def next(self, graph: GraphLike, chain: PerturbationChain) -> bool:
         centrality = nx.edge_betweenness_centrality(graph)
         candidate_edges: list[tuple[tuple[Any, Any], float]] = []
 
@@ -324,9 +311,9 @@ class CentralityEdgePerturbationHeuristic(PerturbationHeuristic[tuple[Any, Any]]
 
         if len(candidate_edges) > 0:
             self.traversed_edges.append(candidate_edges[0][0])
-            return self
+            return True
         else:
-            return None
+            return False
 
     def current(self) -> tuple[Any, Any]:
         return self.traversed_edges[-1]
@@ -383,9 +370,9 @@ class ConnectedComponentsNodePerturbationHeuristic(PerturbationHeuristic[Any]):
         candidate_nodes = [n for n in candidate_nodes if n in component]
 
         if len(candidate_nodes) <= 0:
-            return False
+            candidate_nodes = [n for n in list(graph.nodes) if n not in self.traversed_nodes]
 
-        node_distances = {n: node_graph_distance(last_perturbed_node, n, last_perturbed_graph) for n in candidate_nodes}
+        node_distances = {n: node_shortest_path_distance(last_perturbed_node, n, last_perturbed_graph) for n in candidate_nodes}
         self.traversed_nodes.append(min(candidate_nodes, key = lambda n: node_distances[n]))
         return True
 
@@ -443,9 +430,9 @@ class ConnectedComponentsEdgePerturbationHeuristic(PerturbationHeuristic[tuple[A
         candidate_edges = [e for e in candidate_edges if e[0] in component and e[1] in component]
         
         if len(candidate_edges) <= 0:
-            return False
+            candidate_edges = [e for e in list(graph.edges) if e not in self.traversed_edges]
         
-        edge_distances = {e: edge_graph_distance(last_perturbed_edge, e, last_perturbed_graph) for e in candidate_edges}
+        edge_distances = {e: edge_shortest_path_distance(last_perturbed_edge, e, last_perturbed_graph) for e in candidate_edges}
         self.traversed_edges.append(min(candidate_edges, key = lambda e: edge_distances[e]))
         return True
 
@@ -553,8 +540,6 @@ class RandomEdgePerturbationHeuristic(PerturbationHeuristic[tuple[Any, Any]]):
 
     def add(self, element: tuple[Any, Any]) -> None:
         self.traversed_edges.append(element)
-
-from line_profiler import profile
 
 class MCTSPerturbationHeuristic(PerturbationHeuristic[AppliedPerturbation]):
     def __init__(
