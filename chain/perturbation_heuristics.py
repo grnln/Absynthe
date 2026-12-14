@@ -419,28 +419,6 @@ class ConnectedComponentsEdgePerturbationHeuristic(PerturbationHeuristic[tuple[A
         super().__init__(graph, **kwargs)
         self.traversed_edges: list[tuple[Any, Any]] = []
 
-    def _weigh_edge(self, edge: tuple[Any, Any], component: set[Any]) -> int:
-        u, v = edge
-        weight = 0
-
-        if u in component:
-            weight += 1
-        
-        if v in component:
-            weight += 1
-
-        return weight
-
-    def _try_connected_component(self, graph: GraphLike, node: Any, edge_distances: dict[tuple[Any, Any], float]) -> tuple[tuple[Any, Any], int] | None:
-        component = nx.node_connected_component(graph, node)
-        edge_weights = {edge: self._weigh_edge(edge, component) for edge in edge_distances}
-
-        if all([weight <= 0 for weight in edge_weights.values()]):
-            return None
-        
-        edge = min(edge_distances.keys(), key = lambda e: (-edge_weights[e], edge_distances[e]))
-        return edge, edge_weights[edge]
-
     def next(self, graph: GraphLike, chain: PerturbationChain) -> bool:
         last_perturbed_edge = None
         last_perturbed_graph = graph
@@ -460,29 +438,15 @@ class ConnectedComponentsEdgePerturbationHeuristic(PerturbationHeuristic[tuple[A
                 return True
             else:
                 return False
+
+        component = nx.node_connected_component(last_perturbed_graph, last_perturbed_edge[0])
+        candidate_edges = [e for e in candidate_edges if e[0] in component and e[1] in component]
+        
+        if len(candidate_edges) <= 0:
+            return False
         
         edge_distances = {e: edge_graph_distance(last_perturbed_edge, e, last_perturbed_graph) for e in candidate_edges}
-
-        result_u = self._try_connected_component(last_perturbed_graph, last_perturbed_edge[0], edge_distances)
-        result_v = self._try_connected_component(last_perturbed_graph, last_perturbed_edge[0], edge_distances)
-
-        if result_u is not None:
-            edge, weight = result_u
-
-            if result_v is not None:
-                edge_v, weight_v = result_v
-
-                if weight_v > weight:
-                    edge = edge_v
-            self.traversed_edges.append(edge)
-        elif result_v is not None:
-            edge, _ = result_v
-            self.traversed_edges.append(edge)
-        else:
-            if len(candidate_edges) > 0:
-                self.traversed_edges.append(candidate_edges[0])
-            else:
-                return False
+        self.traversed_edges.append(min(candidate_edges, key = lambda e: edge_distances[e]))
         return True
 
     def current(self) -> tuple[Any, Any]:
