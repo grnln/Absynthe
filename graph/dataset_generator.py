@@ -1,7 +1,6 @@
 import os
 import warnings
 
-from multiprocessing import Pool
 from typing import Callable, List, Tuple, Dict, Any, Optional, Sequence
 
 from interfaces import GraphGenerator, GraphExporter, LabelingFunction, Perturbation, PerturbationChain, PerturbationHeuristic, GraphLike
@@ -76,9 +75,7 @@ class GraphDatasetGenerator:
         seed: Optional[int] = None,
         config: Optional[Dict[str, Any]] = None,
         provenance: Optional[Dict[str, Any]] = None,
-        chain_configs: list[dict[str, Any]] | None = None,
-        max_workers: int | None = None,
-        max_tasks_per_worker: int | None = None
+        chain_configs: list[dict[str, Any]] | None = None
     ):
         """
         Args:
@@ -128,8 +125,6 @@ class GraphDatasetGenerator:
         self.provenance = provenance
         self.last_config: Optional[Dict[str, Any]] = None
         self.chain_configs = chain_configs
-        self.max_workers = max_workers
-        self.max_tasks_per_worker = max_tasks_per_worker
 
         os.makedirs(self.output_dir, exist_ok=True)
         self.originals_dir = os.path.join(self.output_dir, "originals")
@@ -513,13 +508,11 @@ class GraphDatasetGenerator:
                 graph_kwargs
             ) for i in range(num_graphs)
         ]
+        results = map(self._generate_graph_dataset_wrapper, args)
 
-        with Pool(processes = self.max_workers, maxtasksperchild = self.max_tasks_per_worker) as pool:
-            results = pool.map(self._generate_graph_dataset_wrapper, args)
-
-            for entry, chain_entry in results:
-                metadata.extend(entry)
-                chain_metadata.extend(chain_entry)
+        for entry, chain_entry in results:
+            metadata.extend(entry)
+            chain_metadata.extend(chain_entry)
 
         self.save_metadata(metadata, os.path.join(self.output_dir, METADATA_FILENAME))
 

@@ -10,8 +10,6 @@
     "num_extra_vertices": 8,
     "num_extra_vertices_distribution": { "type": "normal", "params": { "mean": 10, "std": 3 }, "min": 0 },
     "num_extra_edges": 6,
-    "max_workers": 4,
-    "max_tasks_per_worker": 10,
     "chain_configs": [
       {
         "name": "heuristic_random",
