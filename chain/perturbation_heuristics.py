@@ -100,7 +100,7 @@ def node_shortest_path_distance(a: Any, b: Any, graph: GraphLike) -> float:
 
     return nx.shortest_path_length(graph, source = a, target = b) if nx.has_path(graph, a, b) else inf # type: ignore
 
-node_distance_functions: dict[str, Callable[[Any, Any, nx.Graph[Any]], float]] = {
+node_distance_functions: dict[str, Callable[[Any, Any, GraphLike], float]] = {
     'shortest_path_distance': node_shortest_path_distance
 }
 
@@ -177,7 +177,7 @@ edge_perturbation_types: set[str] = {
 def edge_shortest_path_distance(a: tuple[Any, Any], b: tuple[Any, Any], graph: GraphLike) -> float:
     return min([node_shortest_path_distance(u, v, graph) for v in b for u in a])
 
-edge_distance_functions: dict[str, Callable[[tuple[Any, Any], tuple[Any, Any], nx.Graph[Any]], float]] = {
+edge_distance_functions: dict[str, Callable[[tuple[Any, Any], tuple[Any, Any], GraphLike], float]] = {
     'shortest_path_distance': edge_shortest_path_distance
 }
 
