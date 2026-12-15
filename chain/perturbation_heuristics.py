@@ -348,6 +348,7 @@ class ConnectedComponentsNodePerturbationHeuristic(PerturbationHeuristic[Any]):
         self.traversed_nodes: list[Any] = []
 
     def next(self, graph: GraphLike, chain: PerturbationChain) -> bool:
+        rng = get_rng()
         last_perturbed_node = None
         last_perturbed_graph = graph
         candidate_nodes = [n for n in list(graph.nodes) if n not in self.traversed_nodes]
@@ -373,11 +374,13 @@ class ConnectedComponentsNodePerturbationHeuristic(PerturbationHeuristic[Any]):
         if len(candidate_nodes) <= 0:
             candidate_nodes = [n for n in list(graph.nodes) if n not in self.traversed_nodes]
 
-        if len(candidate_nodes) <= 0:
-            return False
+            if len(candidate_nodes) <= 0:
+                return False
 
-        node_distances = {n: node_shortest_path_distance(last_perturbed_node, n, last_perturbed_graph) for n in candidate_nodes}
-        self.traversed_nodes.append(min(candidate_nodes, key = lambda n: node_distances[n]))
+            self.traversed_nodes.append(rng.choice(candidate_nodes))
+        else:
+            node_distances = {n: node_shortest_path_distance(last_perturbed_node, n, last_perturbed_graph) for n in candidate_nodes}
+            self.traversed_nodes.append(min(candidate_nodes, key = lambda n: node_distances[n]))
         return True
 
     def current(self) -> Any:
@@ -411,6 +414,7 @@ class ConnectedComponentsEdgePerturbationHeuristic(PerturbationHeuristic[tuple[A
         self.traversed_edges: list[tuple[Any, Any]] = []
 
     def next(self, graph: GraphLike, chain: PerturbationChain) -> bool:
+        rng = get_rng()
         last_perturbed_edge = None
         last_perturbed_graph = graph
         candidate_edges = [e for e in list(graph.edges) if e not in self.traversed_edges]
@@ -436,11 +440,13 @@ class ConnectedComponentsEdgePerturbationHeuristic(PerturbationHeuristic[tuple[A
         if len(candidate_edges) <= 0:
             candidate_edges = [e for e in list(graph.edges) if e not in self.traversed_edges]
 
-        if len(candidate_edges) <= 0:
-            return False
-        
-        edge_distances = {e: edge_shortest_path_distance(last_perturbed_edge, e, last_perturbed_graph) for e in candidate_edges}
-        self.traversed_edges.append(min(candidate_edges, key = lambda e: edge_distances[e]))
+            if len(candidate_edges) <= 0:
+                return False
+
+            self.traversed_edges.append(rng.choice(candidate_edges))
+        else:
+            edge_distances = {e: edge_shortest_path_distance(last_perturbed_edge, e, last_perturbed_graph) for e in candidate_edges}
+            self.traversed_edges.append(min(candidate_edges, key = lambda e: edge_distances[e]))
         return True
 
     def current(self) -> tuple[Any, Any]:
