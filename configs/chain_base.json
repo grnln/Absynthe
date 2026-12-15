@@ -17,7 +17,7 @@
         "chain_type": "base",
         "kwargs": {
             "max_length": 4,
-            "max_iterations": 1000,
+            "max_iterations": 500,
             "num_chains": 4
         }
       }, {
@@ -26,7 +26,7 @@
         "chain_type": "base",
         "kwargs": {
             "max_length": 4,
-            "max_iterations": 1000,
+            "max_iterations": 500,
             "num_chains": 4
         }
       }, {
@@ -35,7 +35,7 @@
         "chain_type": "base",
         "kwargs": {
             "max_length": 4,
-            "max_iterations": 1000,
+            "max_iterations": 500,
             "num_chains": 4
         }
       }, {
@@ -44,7 +44,7 @@
         "chain_type": "base",
         "kwargs": {
             "max_length": 4,
-            "max_iterations": 1000,
+            "max_iterations": 500,
             "num_chains": 4
         }
       }, {
@@ -53,8 +53,8 @@
         "chain_type": "base",
         "kwargs": {
             "max_length": 4,
-            "max_iterations": 1000,
-            "max_training_iterations": 1000,
+            "max_iterations": 500,
+            "max_training_iterations": 100,
             "mcts_exploration_param": 1.41,
             "num_chains": 4,
             "visualize_tree": false
