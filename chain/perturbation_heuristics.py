@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-import random, graphviz, os
+import graphviz, os
 import networkx as nx
 
-from math import sqrt, inf
 from pathlib import Path
+from math import sqrt, inf
 from datetime import datetime
+from utils.rng import get_rng
 from .mcts_tree import MCTSTree
 from typing import Any, Callable
 from interfaces import GraphLike, LabelingFunction, Perturbation, PerturbationHeuristic, PerturbationChain, AppliedPerturbation
@@ -372,6 +373,9 @@ class ConnectedComponentsNodePerturbationHeuristic(PerturbationHeuristic[Any]):
         if len(candidate_nodes) <= 0:
             candidate_nodes = [n for n in list(graph.nodes) if n not in self.traversed_nodes]
 
+        if len(candidate_nodes) <= 0:
+            return False
+
         node_distances = {n: node_shortest_path_distance(last_perturbed_node, n, last_perturbed_graph) for n in candidate_nodes}
         self.traversed_nodes.append(min(candidate_nodes, key = lambda n: node_distances[n]))
         return True
@@ -431,6 +435,9 @@ class ConnectedComponentsEdgePerturbationHeuristic(PerturbationHeuristic[tuple[A
         
         if len(candidate_edges) <= 0:
             candidate_edges = [e for e in list(graph.edges) if e not in self.traversed_edges]
+
+        if len(candidate_edges) <= 0:
+            return False
         
         edge_distances = {e: edge_shortest_path_distance(last_perturbed_edge, e, last_perturbed_graph) for e in candidate_edges}
         self.traversed_edges.append(min(candidate_edges, key = lambda e: edge_distances[e]))
@@ -468,10 +475,11 @@ class RandomNodePerturbationHeuristic(PerturbationHeuristic[Any]):
         self.traversed_nodes: list[Any] = []
 
     def next(self, graph: GraphLike, chain: PerturbationChain) -> bool:
+        rng = get_rng()
         candidate_nodes = sorted([n for n in list(graph.nodes) if n not in self.traversed_nodes])
 
         if len(candidate_nodes) > 0:
-            self.traversed_nodes.append(random.choice(candidate_nodes))
+            self.traversed_nodes.append(rng.choice(candidate_nodes))
             return True
         else:
             return False
@@ -507,10 +515,11 @@ class RandomEdgePerturbationHeuristic(PerturbationHeuristic[tuple[Any, Any]]):
         self.traversed_edges: list[tuple[Any, Any]] = []
 
     def next(self, graph: GraphLike, chain: PerturbationChain) -> bool:
+        rng = get_rng()
         candidate_edges = sorted([e for e in list(graph.edges) if e not in self.traversed_edges], key = lambda x: x[0])
 
         if len(candidate_edges) > 0:
-            self.traversed_edges.append(random.choice(candidate_edges))
+            self.traversed_edges.append(rng.choice(candidate_edges))
             return True
         else:
             return False
@@ -587,6 +596,7 @@ class MCTSPerturbationHeuristic(PerturbationHeuristic[AppliedPerturbation]):
         return self.chains
 
     def _train_tree(self, tree: MCTSTree) -> set[PerturbationChain]:
+        rng = get_rng()
         chains: set[PerturbationChain] = set()
         
         for _ in range(self.max_training_iterations):
@@ -604,7 +614,7 @@ class MCTSPerturbationHeuristic(PerturbationHeuristic[AppliedPerturbation]):
             valid_chain = node.simulate(
                 self.graph,
                 self.labeling_functions,
-                random.randint(2, self.max_length),
+                rng.randint(2, self.max_length),
                 chains
             )
             node.backpropagate(valid_chain)

@@ -1,10 +1,11 @@
 import math
-import random
 import graphviz
 
-from copy import deepcopy
 from typing import Any
+from copy import deepcopy
+from utils.rng import get_rng
 from interfaces import GraphLike, LabelingFunction, Perturbation, PerturbationHeuristic, PerturbationChain
+
 
 class MCTSTree:
     def __init__(
@@ -74,13 +75,14 @@ class MCTSTree:
         chains: set[PerturbationChain]
     ) -> bool:
         step = 0
+        rng = get_rng()
         chain = self.chain_type(self.chain.perturbations)
 
         acc_graph = self.chain[-1].graph if len(self.chain) > 0 else self.graph
         num_steps = chain_length - self.level
 
         while step < num_steps:
-            perturbation = random.choice(list(self.expansion_heuristics.keys()))
+            perturbation = rng.choice(list(self.expansion_heuristics.keys()))
             result = None
 
             while result is None:

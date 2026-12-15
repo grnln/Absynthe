@@ -1,7 +1,8 @@
-import random, time
+import time
 
 from math import sqrt
 from typing import Any
+from utils.rng import get_rng
 from .perturbation_heuristics import MCTSPerturbationHeuristic
 from interfaces import GraphLike, Perturbation, PerturbationHeuristic, PerturbationChainPipeline, PerturbationChain, LabelingFunction
 from .perturbation_chains import chain_types
@@ -174,7 +175,8 @@ class MCTSPerturbationChainPipeline(PerturbationChainPipeline):
         chains = chains.union({chain for chain in self.training_found_chains if len(chain) == chain_length})
 
         if self.num_chains is not None and len(chains) >= self.num_chains:
-            return set(random.sample(list(chains), self.num_chains))
+            rng = get_rng()
+            return set(rng.sample(list(chains), self.num_chains))
 
         start_time = time.time()
 

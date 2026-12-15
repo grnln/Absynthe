@@ -7,9 +7,9 @@
     "max_perturbation_iterations": 15,
     "composition": "sequential",
     "composition_params": {},
-    "num_extra_vertices": 2,
+    "num_extra_vertices": 8,
     "num_extra_vertices_distribution": { "type": "normal", "params": { "mean": 10, "std": 3 }, "min": 0 },
-    "num_extra_edges": 0,
+    "num_extra_edges": 6,
     "max_workers": 4,
     "max_tasks_per_worker": 10,
     "chain_configs": [
@@ -19,7 +19,7 @@
         "chain_type": "new_changed_elements",
         "kwargs": {
             "max_length": 4,
-            "max_iterations": 500,
+            "max_iterations": 1000,
             "num_chains": 4
         }
       }, {
@@ -28,7 +28,7 @@
         "chain_type": "new_changed_elements",
         "kwargs": {
             "max_length": 4,
-            "max_iterations": 500,
+            "max_iterations": 1000,
             "num_chains": 4
         }
       }, {
@@ -37,7 +37,7 @@
         "chain_type": "new_changed_elements",
         "kwargs": {
             "max_length": 4,
-            "max_iterations": 500,
+            "max_iterations": 1000,
             "num_chains": 4
         }
       }, {
@@ -46,7 +46,7 @@
         "chain_type": "new_changed_elements",
         "kwargs": {
             "max_length": 4,
-            "max_iterations": 500,
+            "max_iterations": 1000,
             "num_chains": 4
         }
       }, {
@@ -55,8 +55,8 @@
         "chain_type": "new_changed_elements",
         "kwargs": {
             "max_length": 4,
-            "max_iterations": 500,
-            "max_training_iterations": 100,
+            "max_iterations": 1000,
+            "max_training_iterations": 1000,
             "mcts_exploration_param": 1.41,
             "num_chains": 4,
             "visualize_tree": false
