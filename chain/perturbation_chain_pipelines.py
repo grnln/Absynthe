@@ -176,7 +176,7 @@ class MCTSPerturbationChainPipeline(PerturbationChainPipeline):
 
         if self.num_chains is not None and len(chains) >= self.num_chains:
             rng = get_rng()
-            return set(rng.sample(list(chains), self.num_chains))
+            return set(rng.sample(sorted(chains, key = str), self.num_chains))
 
         start_time = time.time()
 
