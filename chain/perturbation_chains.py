@@ -286,15 +286,6 @@ class NewChangedElementsPerturbationChain(PerturbationChain):
         new_changed_nodes = set(chain_node_changes.keys()) - set(subchain_node_changes.keys())
         new_changed_edges = set(chain_edge_changes.keys()) - set(subchain_edge_changes.keys())
         new_changed_graphs = set(chain_graph_changes.keys()) - set(subchain_graph_changes.keys())
-
-        if (len(new_changed_nodes) > 0 or len(new_changed_edges) > 0 or len(new_changed_graphs) > 0):
-            print(self)
-            print(
-                [f'{node}: {chain_node_changes[node]}' for node in new_changed_nodes],
-                [f'{edge}: {chain_edge_changes[edge]}' for edge in new_changed_edges],
-                [f'{graph}: {chain_graph_changes[graph]}' for graph in new_changed_graphs]
-            )
-
         return (len(new_changed_nodes) > 0 or len(new_changed_edges) > 0 or len(new_changed_graphs) > 0)
 
     def chain_type(self) -> str:
